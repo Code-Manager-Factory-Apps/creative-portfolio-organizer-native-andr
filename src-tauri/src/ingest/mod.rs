@@ -91,7 +91,9 @@ fn stage_validate_publish<R: Read>(
     if cancelled.load(Ordering::Acquire) { return Err(IngestError::Cancelled); }
     fs::create_dir_all(staging_dir)?;
     fs::create_dir_all(asset_dir)?;
-    let nonce = format!("stage-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos());
+    let mut nonce_bytes = [0u8; 16];
+    getrandom::getrandom(&mut nonce_bytes).map_err(|_| IngestError::Invalid("secure random unavailable"))?;
+    let nonce = format!("stage-{}", hex::encode(nonce_bytes));
     let stage_path = staging_dir.join(nonce);
     let outcome = (|| {
         let mut output = OpenOptions::new().write(true).create_new(true).open(&stage_path)?;

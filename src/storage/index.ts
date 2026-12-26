@@ -19,7 +19,7 @@ const nativeBridge: StorageBridge = {
 };
 
 function validId(id: string): void {
-  if (!id || id.length > 200 || /[\0/\\]/.test(id)) throw new Error("Invalid record id");
+  if (!id || id.length > 200 || id === "." || id === ".." || /[\0/\\]/.test(id)) throw new Error("Invalid record id");
 }
 
 export class SqliteStorageAdapter<T = Record<string, unknown>> implements StorageAdapter<T> {
@@ -30,7 +30,9 @@ export class SqliteStorageAdapter<T = Record<string, unknown>> implements Storag
   private stopNative?: () => void;
 
   constructor(scope: StorageScope, private readonly bridge: StorageBridge = nativeBridge) {
-    if (!scope.portfolioId || scope.portfolioId.length > 200) throw new Error("Invalid portfolio scope");
+    if (!scope.portfolioId || scope.portfolioId.length > 200 || scope.portfolioId === "." || scope.portfolioId === ".." || /[\0/\\]/.test(scope.portfolioId)) {
+      throw new Error("Invalid portfolio scope");
+    }
     this.portfolioId = scope.portfolioId;
     this.portfolioKind = scope.portfolioKind;
     this.tier = scope.tier ?? (scope.portfolioKind === "shared" ? 2 : 1);

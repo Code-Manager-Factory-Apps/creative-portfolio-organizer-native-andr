@@ -12,9 +12,22 @@ export interface ImportQueueOptions {
   onItemReady?: (item: IntakeQueueItem) => void;
 }
 
+function randomToken(bytes = 6): string {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function isSafeFilename(name: string): boolean {
-  if (!name || name.includes("\0")) return false;
-  const segments = name.split(/[/\\]/);
+  if (!name || name.includes("\0") || name === "." || name === "..") return false;
+  if (/[/\\]/.test(name) || /^[A-Za-z]:/.test(name)) return false;
+  return true;
+}
+
+function isSafeRelativePath(path: string): boolean {
+  if (!path || path.includes("\0")) return false;
+  if (path.startsWith("/") || path.startsWith("\\") || /^[A-Za-z]:/.test(path)) return false;
+  const segments = path.split(/[/\\]/);
   return !segments.some((seg) => seg === "..");
 }
 
@@ -27,7 +40,7 @@ function isTextLikeFile(file: File): boolean {
 /** Convert a browser File (from picker, folder input, or drop) into an IntakeSource. */
 export function fileToIntakeSource(file: File, index = 0): IntakeSource {
   const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
-  const id = `src-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`;
+  const id = `src-${Date.now()}-${index}-${randomToken(4)}`;
 
   return {
     id,
@@ -224,7 +237,7 @@ export class ImportQueue {
 
     try {
       const src = current.source;
-      if (!isSafeFilename(src.name) || (src.relativePath && !isSafeFilename(src.relativePath))) {
+      if (!isSafeFilename(src.name) || (src.relativePath && !isSafeRelativePath(src.relativePath))) {
         throw new Error("Rejected unsafe file path.");
       }
       if (src.sizeBytes > MAX_INTAKE_BYTES) {

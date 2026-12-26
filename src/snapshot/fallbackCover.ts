@@ -58,7 +58,10 @@ export function renderComposedCoverElement(fallback: ComposedCoverFallback): HTM
   wrapper.dataset.coverFallback = "composed";
   wrapper.dataset.layout = fallback.layout;
   wrapper.dataset.colorMode = fallback.colorMode;
-  wrapper.style.setProperty("--accent", fallback.accent);
+  wrapper.style.setProperty(
+    "--accent",
+    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(fallback.accent.trim()) ? fallback.accent.trim() : "#a84f38",
+  );
   wrapper.setAttribute("role", "img");
   wrapper.setAttribute("aria-label", `Composed cover for ${fallback.title}`);
 

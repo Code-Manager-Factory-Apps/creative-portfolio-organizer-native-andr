@@ -10,22 +10,33 @@ const cmp = (a: LogicalClock, b: LogicalClock) => a.counter - b.counter || (a.de
 const canonical = (values: unknown[]) => [...values].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0));
 const clone = <T>(v: T): T => structuredClone(v);
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+function assertSafeField(field: string): void {
+  if (!field || field.length > 200 || FORBIDDEN_KEYS.has(field)) {
+    throw new Error("Invalid replicated field name");
+  }
+}
+
 /** Permanent tombstones prevent stale reconnects from resurrecting deleted entities. */
 export function mergeOperation(state: ReplicatedEntity | undefined, op: ReplicatedOperation): ReplicatedEntity {
   const next = state ? clone(state) : { id: op.entityId, fields: {}, clocks: {} };
   if (next.deleted) return next;
   if (op.kind === "delete") { next.deleted = true; next.fields = {}; next.clocks = {}; next.conflicts = {}; return next; }
-  const oldClock = next.clocks[op.field];
+  assertSafeField(op.field);
+  const oldClock = Object.hasOwn(next.clocks, op.field) ? next.clocks[op.field] : undefined;
+  const existingValue = Object.hasOwn(next.fields, op.field) ? next.fields[op.field] : undefined;
   if (oldClock && cmp(op.clock, oldClock) <= 0) {
-    if (JSON.stringify(next.fields[op.field]) !== JSON.stringify(op.value)) {
-      next.conflicts ??= {}; const values = next.conflicts[op.field] ?? [];
+    if (JSON.stringify(existingValue) !== JSON.stringify(op.value)) {
+      next.conflicts ??= {};
+      const values = Object.hasOwn(next.conflicts, op.field) ? next.conflicts[op.field] : [];
       if (!values.some((v) => JSON.stringify(v) === JSON.stringify(op.value))) next.conflicts[op.field] = canonical([...values, clone(op.value)]);
     }
     return next;
   }
-  if (oldClock && JSON.stringify(next.fields[op.field]) !== JSON.stringify(op.value)) {
-    next.conflicts ??= {}; const values = next.conflicts[op.field] ?? [];
-    if (!values.some((v) => JSON.stringify(v) === JSON.stringify(next.fields[op.field]))) next.conflicts[op.field] = canonical([...values, clone(next.fields[op.field])]);
+  if (oldClock && JSON.stringify(existingValue) !== JSON.stringify(op.value)) {
+    next.conflicts ??= {};
+    const values = Object.hasOwn(next.conflicts, op.field) ? next.conflicts[op.field] : [];
+    if (!values.some((v) => JSON.stringify(v) === JSON.stringify(existingValue))) next.conflicts[op.field] = canonical([...values, clone(existingValue)]);
   }
   next.fields[op.field] = clone(op.value); next.clocks[op.field] = clone(op.clock); return next;
 }

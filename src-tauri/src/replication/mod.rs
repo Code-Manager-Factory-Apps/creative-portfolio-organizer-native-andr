@@ -32,15 +32,67 @@ fn apply(e:&mut Entity,op:&Operation){if e.deleted{return} match op {Operation::
 }
 fn err(e:impl std::fmt::Display)->String{e.to_string()}
 
+fn validate_hash(hash: &str) -> Result<String, String> {
+    if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("invalid blob hash".into());
+    }
+    Ok(hash.to_ascii_lowercase())
+}
+
 /// Resumable content-addressed transfer. Chunks are range written; completion verifies SHA-256 before atomic publish.
 pub struct BlobReceiver { root:PathBuf }
-impl BlobReceiver {pub fn new(root:&Path)->Result<Self,String>{fs::create_dir_all(root).map_err(err)?;Ok(Self{root:root.into()})} pub fn write_chunk(&self,hash:&str,total:u64,offset:u64,chunk:&[u8])->Result<bool,String>{if hash.len()!=64||!hash.bytes().all(|b|b.is_ascii_hexdigit())||total==0||total>MAX_BLOB_BYTES||offset>total||chunk.is_empty()||offset+chunk.len() as u64>total{return Err("invalid blob chunk".into());} let part=self.root.join(format!("{hash}.part"));let mut f=std::fs::OpenOptions::new().create(true).write(true).open(&part).map_err(err)?;use std::io::{Seek,SeekFrom,Write};f.seek(SeekFrom::Start(offset)).map_err(err)?;f.write_all(chunk).map_err(err)?;f.sync_all().map_err(err)?;let len=f.metadata().map_err(err)?.len();if len<total{return Ok(false)} drop(f);if len!=total{return Err("blob length mismatch".into());}let bytes=fs::read(&part).map_err(err)?;if hex::encode(Sha256::digest(&bytes))!=hash.to_ascii_lowercase(){return Err("blob hash mismatch".into());}fs::rename(part,self.root.join(hash.to_ascii_lowercase())).map_err(err)?;Ok(true)} pub fn offset(&self,hash:&str)->Result<u64,String>{if hash.len()!=64||!hash.bytes().all(|b|b.is_ascii_hexdigit()){return Err("invalid blob hash".into());}Ok(fs::metadata(self.root.join(format!("{hash}.part"))).map(|m|m.len()).unwrap_or(0))} pub fn read_verified(&self,hash:&str)->Result<Vec<u8>,String>{let p=self.root.join(hash);let b=fs::read(p).map_err(err)?;if hex::encode(Sha256::digest(&b))!=hash.to_ascii_lowercase(){return Err("blob hash mismatch".into());}Ok(b)}}
+impl BlobReceiver {
+    pub fn new(root:&Path)->Result<Self,String>{fs::create_dir_all(root).map_err(err)?;Ok(Self{root:root.into()})}
+    pub fn write_chunk(&self,hash:&str,total:u64,offset:u64,chunk:&[u8])->Result<bool,String>{
+        let normalized = validate_hash(hash).map_err(|_| "invalid blob chunk".to_string())?;
+        if total==0||total>MAX_BLOB_BYTES||offset>total||chunk.is_empty()||offset.saturating_add(chunk.len() as u64)>total{return Err("invalid blob chunk".into());}
+        let part=self.root.join(format!("{normalized}.part"));
+        let mut f=std::fs::OpenOptions::new().create(true).write(true).open(&part).map_err(err)?;
+        use std::io::{Seek,SeekFrom,Write};
+        f.seek(SeekFrom::Start(offset)).map_err(err)?;
+        f.write_all(chunk).map_err(err)?;
+        f.sync_all().map_err(err)?;
+        let len=f.metadata().map_err(err)?.len();
+        if len<total{return Ok(false)}
+        drop(f);
+        if len!=total{return Err("blob length mismatch".into());}
+        let bytes=fs::read(&part).map_err(err)?;
+        if hex::encode(Sha256::digest(&bytes))!=normalized{return Err("blob hash mismatch".into());}
+        fs::rename(part,self.root.join(normalized)).map_err(err)?;
+        Ok(true)
+    }
+    pub fn offset(&self,hash:&str)->Result<u64,String>{
+        let normalized = validate_hash(hash)?;
+        Ok(fs::metadata(self.root.join(format!("{normalized}.part"))).map(|m|m.len()).unwrap_or(0))
+    }
+    pub fn read_verified(&self,hash:&str)->Result<Vec<u8>,String>{
+        let normalized = validate_hash(hash)?;
+        let p=self.root.join(&normalized);
+        let b=fs::read(p).map_err(err)?;
+        if hex::encode(Sha256::digest(&b))!=normalized{return Err("blob hash mismatch".into());}
+        Ok(b)
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
     fn root(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("tier2-{name}-{}", std::process::id()))
+        let base = option_env!("CARGO_TARGET_TMPDIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target").join("test-tmp"));
+        fs::create_dir_all(&base).unwrap();
+        let mut nonce = [0u8; 16];
+        getrandom::getrandom(&mut nonce).unwrap();
+        let dir = base.join(format!("tier2-{name}-{}", hex::encode(nonce)));
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(&dir).unwrap();
+        dir
     }
     fn set(id: &str, device: &str, n: u64, field: &str, value: &str) -> Operation {
         Operation::Set { op_id: id.into(), portfolio_id: "group".into(), entity_id: "piece".into(), field: field.into(), value: Value::String(value.into()), clock: Clock { counter: n, device_id: device.into() } }

@@ -43,14 +43,27 @@ impl JsonPeerRepository {
     fn write_all(&self, peers: &[Peer]) -> Result<(), String> {
         if let Some(parent) = self.path.parent() { fs::create_dir_all(parent).map_err(|_| "peer trust store unavailable")?; }
         let bytes = serde_json::to_vec(peers).map_err(|_| "peer trust store serialization failed")?;
-        let mut temp = self.path.clone(); temp.set_extension(format!("tmp-{}", std::process::id()));
-        #[cfg(unix)] {
-            use std::os::unix::fs::OpenOptionsExt;
-            let mut file = fs::OpenOptions::new().create(true).truncate(true).write(true).mode(0o600).open(&temp).map_err(|_| "peer trust store unavailable")?;
-            use std::io::Write; file.write_all(&bytes).map_err(|_| "peer trust store unavailable")?; file.sync_all().map_err(|_| "peer trust store unavailable")?;
-        }
-        #[cfg(not(unix))] fs::write(&temp, &bytes).map_err(|_| "peer trust store unavailable")?;
-        fs::rename(&temp, &self.path).map_err(|_| "peer trust store unavailable".into())
+        let mut nonce = [0u8; 16];
+        getrandom::getrandom(&mut nonce).map_err(|_| "secure random unavailable")?;
+        let mut temp = self.path.clone();
+        temp.set_extension(format!("tmp-{}", hex::encode(nonce)));
+        let write_res = (|| -> Result<(), String> {
+            use std::io::Write;
+            let mut opts = fs::OpenOptions::new();
+            opts.create_new(true).write(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(0o600);
+            }
+            let mut file = opts.open(&temp).map_err(|_| "peer trust store unavailable")?;
+            file.write_all(&bytes).map_err(|_| "peer trust store unavailable")?;
+            file.sync_all().map_err(|_| "peer trust store unavailable")?;
+            drop(file);
+            fs::rename(&temp, &self.path).map_err(|_| "peer trust store unavailable".to_string())
+        })();
+        if write_res.is_err() { let _ = fs::remove_file(&temp); }
+        write_res
     }
 }
 impl PeerRepository for JsonPeerRepository {
@@ -111,7 +124,7 @@ impl<R: PeerRepository> Pairing<R> {
         let current = self.repository.peers(requested_portfolio)?;
         if current.iter().any(|p| p.device_id == device_id && !p.revoked) { return Err("device is already paired".into()); }
         if current.iter().filter(|p| !p.revoked).count() >= MAX_MEMBERS - 1 { return Err("portfolio membership limit reached".into()); }
-        self.repository.save_peer(Peer { portfolio_id: requested_portfolio.into(), device_id: device_id.into(), tls_pin: tls_pin.into(), revoked: false })?;
+        self.repository.save_peer(Peer { portfolio_id: requested_portfolio.into(), device_id: device_id.into(), tls_pin: tls_pin.to_ascii_lowercase(), revoked: false })?;
         self.invites.remove(code); self.retired.insert(Sha256::digest(code.as_bytes()).into());
         Ok(())
     }
@@ -126,7 +139,7 @@ impl<R: PeerRepository> Pairing<R> {
     pub fn authorize(&self, portfolio_id: &str, device_id: &str, presented_pin: &str) -> Result<(), String> {
         let peer = self.repository.peers(portfolio_id)?.into_iter().find(|p| p.device_id == device_id).ok_or("device is not a member")?;
         if peer.revoked { return Err("device trust has been revoked".into()); }
-        if !constant_time_eq(peer.tls_pin.as_bytes(), presented_pin.as_bytes()) { return Err("peer TLS pin mismatch".into()); }
+        if !constant_time_eq(peer.tls_pin.to_ascii_lowercase().as_bytes(), presented_pin.to_ascii_lowercase().as_bytes()) { return Err("peer TLS pin mismatch".into()); }
         Ok(())
     }
 }

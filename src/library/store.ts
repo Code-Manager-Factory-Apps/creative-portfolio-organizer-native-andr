@@ -13,12 +13,18 @@ const LIBRARY_STORAGE_KEY = "cpo.library.state.v1";
 
 export type LibraryListener = (state: LibraryState) => void;
 
+function randomHex(byteCount = 6): string {
+  const bytes = new Uint8Array(byteCount);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function createId(prefix: string): Id {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` as Id;
+  return `${prefix}-${Date.now()}-${randomHex(4)}` as Id;
 }
 
 function createAssetHandle(): AssetHandle {
-  return `asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` as AssetHandle;
+  return `asset-${Date.now()}-${randomHex(4)}` as AssetHandle;
 }
 
 function createEmptyLibraryState(portfolioId: Id = "real-portfolio-1" as Id): LibraryState {

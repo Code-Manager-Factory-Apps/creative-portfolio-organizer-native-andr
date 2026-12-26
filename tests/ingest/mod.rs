@@ -4,8 +4,21 @@ use std::{io::Cursor, path::PathBuf, sync::{atomic::AtomicBool, Mutex}};
 #[derive(Default)] struct Events(Mutex<Vec<Progress>>);
 impl ProgressSink for Events { fn progress(&self, value: Progress) { self.0.lock().unwrap().push(value); } }
 fn dirs(label: &str) -> (PathBuf, PathBuf) {
-    let root = std::env::temp_dir().join(format!("portfolio-ingest-{label}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root); (root.join("stage"), root.join("assets"))
+    let base = option_env!("CARGO_TARGET_TMPDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target").join("test-tmp"));
+    std::fs::create_dir_all(&base).unwrap();
+    let mut nonce = [0u8; 16];
+    getrandom::getrandom(&mut nonce).unwrap();
+    let root = base.join(format!("portfolio-ingest-{label}-{}", hex::encode(nonce)));
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&root).unwrap();
+    (root.join("stage"), root.join("assets"))
 }
 
 #[test]

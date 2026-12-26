@@ -90,7 +90,31 @@ impl Store {
     pub fn put_asset(&mut self, scope: &Scope, media_type: &str, bytes: &[u8]) -> Result<String,String> {
         if bytes.is_empty() || bytes.len()>MAX_BLOB_BYTES || media_type.len()>200 { return Err("invalid asset size or media type".into()); }
         scope.validate()?; let hash=hex::encode(Sha256::digest(bytes)); let handle=format!("asset:{hash}");
-        let path=self.blob_path(&hash)?; if !path.exists() { let temp=self.blobs.join(format!(".{hash}.part-{}",std::process::id())); fs::write(&temp,bytes).map_err(err)?; fs::rename(&temp,&path).map_err(err)?; }
+        let path=self.blob_path(&hash)?;
+        if !path.exists() {
+            let mut nonce = [0u8; 16];
+            getrandom::getrandom(&mut nonce).map_err(err)?;
+            let temp = self.blobs.join(format!(".{hash}.part-{}", hex::encode(nonce)));
+            let write_res = (|| -> Result<(), String> {
+                use std::io::Write;
+                let mut opts = fs::OpenOptions::new();
+                opts.write(true).create_new(true);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::OpenOptionsExt;
+                    opts.mode(0o600);
+                }
+                let mut f = opts.open(&temp).map_err(err)?;
+                f.write_all(bytes).map_err(err)?;
+                f.sync_all().map_err(err)?;
+                drop(f);
+                fs::rename(&temp, &path).map_err(err)
+            })();
+            if write_res.is_err() {
+                let _ = fs::remove_file(&temp);
+            }
+            write_res?;
+        }
         let tx=self.conn.transaction().map_err(err)?; Self::ensure_scope(&tx,scope)?;
         tx.execute("INSERT OR IGNORE INTO assets(portfolio_id,handle,media_type,byte_length) VALUES(?1,?2,?3,?4)",params![scope.portfolio_id,handle,media_type,bytes.len() as i64]).map_err(err)?; tx.commit().map_err(err)?; Ok(handle)
     }
@@ -109,7 +133,23 @@ fn err(e:impl std::fmt::Display)->String{e.to_string()}
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn root(label:&str)->PathBuf { std::env::temp_dir().join(format!("portfolio-store-{label}-{}",std::process::id())) }
+    fn root(label:&str)->PathBuf {
+        let base = option_env!("CARGO_TARGET_TMPDIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target").join("test-tmp"));
+        fs::create_dir_all(&base).unwrap();
+        let mut nonce = [0u8; 16];
+        getrandom::getrandom(&mut nonce).unwrap();
+        let dir = base.join(format!("portfolio-store-{label}-{}", hex::encode(nonce)));
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(&dir).unwrap();
+        dir
+    }
     fn scope()->Scope { Scope{portfolio_id:"solo-alpha".into(),portfolio_kind:PortfolioKind::Solo} }
     #[test]
     fn failed_write_and_restart_preserve_previous_record() {

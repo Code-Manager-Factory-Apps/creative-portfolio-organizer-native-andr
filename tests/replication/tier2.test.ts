@@ -26,4 +26,9 @@ describe("Tier 2 replication rules", () => {
     const next=mergeMembership(first,{revision:2,ownerDeviceId:"owner",members:["owner","peer","new"],revoked:["peer"],signature:"opaque-2"});
     expect(next.members).toEqual(["new","owner"]); expect(mergeMembership(next,first)).toEqual(next);
   });
+  it("rejects prototype-polluting replicated field names", () => {
+    expect(() => mergeOperation(undefined, set("bad-1", "device-a", 1, "__proto__", { polluted: true }))).toThrow(/Invalid replicated field/);
+    expect(() => mergeOperation(undefined, set("bad-2", "device-a", 1, "constructor", "bad"))).toThrow(/Invalid replicated field/);
+    expect(() => mergeOperation(undefined, set("bad-3", "device-a", 1, "prototype", "bad"))).toThrow(/Invalid replicated field/);
+  });
 });

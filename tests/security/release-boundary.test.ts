@@ -39,4 +39,15 @@ describe("release security boundary", () => {
       expect(source, file).not.toMatch(/format!\s*\(\s*\"(?:SELECT|INSERT|UPDATE|DELETE)/i);
     }
   });
+
+  it("avoids predictable std::env::temp_dir() paths in native Rust sources", () => {
+    for (const file of [
+      "src-tauri/src/export/mod.rs",
+      "src-tauri/src/replication/mod.rs",
+      "src-tauri/src/store/mod.rs",
+    ]) {
+      const source = readFileSync(join(root, file), "utf8");
+      expect(source, file).not.toContain("env::temp_dir()");
+    }
+  });
 });

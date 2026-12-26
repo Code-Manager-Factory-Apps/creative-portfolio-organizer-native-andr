@@ -32,7 +32,10 @@ export function mountStudio(root: HTMLElement, store: StudioStore = new StudioSt
     shell.dataset.presentation = String(state.presentationMode);
     shell.style.setProperty("--rail-width", `${state.railWidth}px`);
     shell.style.setProperty("--inspector-width", `${state.inspectorWidth}px`);
-    shell.style.setProperty("--accent", portfolio.accent);
+    shell.style.setProperty(
+      "--accent",
+      /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(portfolio.accent.trim()) ? portfolio.accent.trim() : "#a84f38",
+    );
 
     // Topbar
     const topbar = document.createElement("header");

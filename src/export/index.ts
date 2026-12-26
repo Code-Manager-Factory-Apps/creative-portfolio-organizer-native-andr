@@ -8,8 +8,13 @@ export interface ExportProgress { phase: "assets" | "render" | "ready"; complete
 export interface ExportAsset extends ResolvedAsset { bytes: Uint8Array }
 export type ExportAssetResolver = (handle: AssetHandle) => Promise<ExportAsset | null>;
 
-const escapeAttribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
-const toDataUrl = (asset: ExportAsset) => `data:${asset.mediaType};base64,${bytesToBase64(asset.bytes)}`;
+const SAFE_EXPORT_MEDIA_RE =
+  /^(?:image\/(?:png|jpeg|jpg|webp|gif|avif|svg\+xml)|audio\/(?:wav|x-wav|mpeg|mp3|ogg|webm|aac|flac|mp4)|text\/(?:plain|markdown)|application\/pdf)$/i;
+const safeMediaType = (mediaType: string): string => {
+  const normalized = mediaType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return SAFE_EXPORT_MEDIA_RE.test(normalized) ? normalized : "application/octet-stream";
+};
+const toDataUrl = (asset: ExportAsset) => `data:${safeMediaType(asset.mediaType)};base64,${bytesToBase64(asset.bytes)}`;
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
   const stride = 0x8000;
@@ -94,8 +99,10 @@ export async function createPortableShowcase(
   }
   root.appendChild(details);
   const style = `<style>${SHOWCASE_CSS}\n.portable-details{max-width:1120px;margin:2rem auto}.portable-detail{padding:1.5rem 0;border-top:1px solid var(--sc-hairline)}.portable-detail img{max-width:100%;height:auto}.portable-detail audio{width:min(100%,36rem)}.portable-detail pre{white-space:pre-wrap;font:inherit}.portable-pdf-page{margin:1rem 0;padding:1rem;background:var(--sc-paper-elevated)}.portable-pdf-page img{display:block;margin:auto;max-height:90vh}.portable-image{cursor:zoom-in}dialog.portable-lightbox{max-width:95vw;max-height:95vh;border:0;background:#111;color:white;padding:1rem}dialog.portable-lightbox img{max-width:88vw;max-height:82vh;object-fit:contain}dialog.portable-lightbox button{float:right}</style>`;
-  const script = `<script>(()=>{const d=document.createElement('dialog');d.className='portable-lightbox';d.innerHTML='<button type="button" aria-label="Close image">Close</button><img alt="">';document.body.append(d);const i=d.querySelector('img');d.querySelector('button').onclick=()=>d.close();document.addEventListener('click',e=>{const t=e.target;if(t instanceof HTMLImageElement&&t.dataset.lightbox){i.src=t.src;i.alt=t.alt;d.showModal()}});d.addEventListener('click',e=>{if(e.target===d)d.close()})})();</script>`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';"><title>${escapeAttribute(snapshot.portfolio.title)}</title>${style}</head><body>${root.outerHTML}${script}</body></html>`;
+  const script = `<script>(()=>{const d=document.createElement('dialog');d.className='portable-lightbox';const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Close image');b.textContent='Close';const i=document.createElement('img');i.alt='';d.append(b,i);document.body.append(d);b.onclick=()=>d.close();document.addEventListener('click',e=>{const t=e.target;if(t instanceof HTMLImageElement&&t.dataset.lightbox&&t.src.startsWith('data:image/')){i.src=t.src;i.alt=t.alt;d.showModal()}});d.addEventListener('click',e=>{if(e.target===d)d.close()})})();</script>`;
+  const titleEl = document.createElement("title");
+  titleEl.textContent = snapshot.portfolio.title;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';">${titleEl.outerHTML}${style}</head><body>${root.outerHTML}${script}</body></html>`;
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   if (blob.size + bytes > limit) throw new Error("This showcase is larger than the 100 MB export limit.");
   options.onProgress?.({ phase: "ready", completed: handles.size, total: handles.size, bytes: blob.size });

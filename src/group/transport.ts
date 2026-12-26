@@ -89,11 +89,31 @@ export class GroupBridgeError extends Error {
   }
 }
 
+function isLocalIpv4(host: string): boolean {
+  const parts = host.split(".");
+  if (parts.length !== 4) return false;
+  const octets = parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : -1));
+  if (octets.some((n) => n < 0 || n > 255)) return false;
+  const [a, b] = octets;
+  return (
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
 export function isValidLocalAddress(address: string): boolean {
   const trimmed = address.trim();
   if (!trimmed) return false;
-  // Accept IPv4:port or hostname.local:port
-  return /^(?:\d{1,3}(?:\.\d{1,3}){3}|[a-zA-Z0-9-]+(?:\.local)?):(\d{2,5})$/.test(trimmed);
+  const match = /^([^:\s]+):(\d{1,5})$/.exec(trimmed);
+  if (!match) return false;
+  const [, host, portText] = match;
+  const port = Number(portText);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+  if (isLocalIpv4(host)) return true;
+  return /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.local$/i.test(host);
 }
 
 export function createTauriGroupBridge(): GroupSyncBridge {
@@ -147,13 +167,13 @@ function makeFingerprint(seed: string): string {
   return `${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
 }
 
-function makeInviteCode(counter: number): string {
+function makeInviteCode(_counter: number): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let value = 0x5a3c9 + counter * 7919;
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
   let code = "";
   for (let i = 0; i < 6; i += 1) {
-    code += alphabet[value % alphabet.length];
-    value = Math.floor(value / alphabet.length) + counter + i + 11;
+    code += alphabet[bytes[i] & 31];
   }
   return code;
 }
@@ -309,7 +329,15 @@ export function createInMemoryGroupNetwork(): InMemoryGroupNetwork {
 
     async revokeInvite({ groupId, deviceId }) {
       const group = getActiveGroup(groupId);
-      assertPairedMember(group, deviceId);
+      const actor = assertPairedMember(group, deviceId);
+      if (actor.role !== "owner") {
+        throw new GroupBridgeError({
+          code: "VALIDATION_ERROR",
+          message: "Only the group owner can revoke invite codes.",
+          recoveryAction: "Ask the group owner to revoke the invite code.",
+          retryable: false,
+        });
+      }
       group.invite = null;
     },
 
@@ -474,7 +502,15 @@ export function createInMemoryGroupNetwork(): InMemoryGroupNetwork {
 
     async rejectJoin({ groupId, deviceId, requestId }) {
       const group = getActiveGroup(groupId);
-      assertPairedMember(group, deviceId);
+      const actor = assertPairedMember(group, deviceId);
+      if (actor.role !== "owner") {
+        throw new GroupBridgeError({
+          code: "VALIDATION_ERROR",
+          message: "Only the group owner can reject join requests.",
+          recoveryAction: "Ask the group owner to manage join requests.",
+          retryable: false,
+        });
+      }
       const idx = group.approvals.findIndex((a) => a.requestId === requestId);
       if (idx !== -1) {
         const [approval] = group.approvals.splice(idx, 1);

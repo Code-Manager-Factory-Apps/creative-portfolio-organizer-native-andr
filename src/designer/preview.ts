@@ -90,7 +90,10 @@ export function renderSnapshotPreview(
   root.dataset.testid = "live-preview";
   root.dataset.layout = portfolio.layout;
   root.dataset.colorMode = portfolio.colorMode;
-  root.style.setProperty("--accent", portfolio.accent);
+  root.style.setProperty(
+    "--accent",
+    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(portfolio.accent.trim()) ? portfolio.accent.trim() : "#a84f38",
+  );
   root.setAttribute("aria-label", `Live preview of ${portfolio.title}`);
 
   // Cover or composed fallback

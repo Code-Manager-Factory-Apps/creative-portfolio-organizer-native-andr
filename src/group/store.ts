@@ -20,6 +20,12 @@ function toGroupError(error: unknown): GroupError {
   };
 }
 
+function generateDeviceId(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return `dev-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export class GroupSyncStore {
   private state: GroupState;
   private readonly listeners = new Set<GroupListener>();
@@ -29,7 +35,7 @@ export class GroupSyncStore {
   constructor(
     private readonly bridge: GroupSyncBridge = createTauriGroupBridge(),
     initial: { deviceId: string; deviceName?: string; initialWorks?: SharedWorkItem[] } = {
-      deviceId: `dev-${Math.random().toString(36).slice(2, 10)}`,
+      deviceId: generateDeviceId(),
       deviceName: "This Device",
     },
   ) {

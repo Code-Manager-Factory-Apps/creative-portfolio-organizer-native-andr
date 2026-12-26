@@ -36,4 +36,12 @@ describe("portable showcase", () => {
     await expect(createPortableShowcase(snapshot("editorial"), resolver, { maxBytes: 2 })).rejects.toThrow(/100 MB/);
     expect(safeFilename("A / Portfolio")).toBe("A Portfolio.html");
   });
+  it("safely serializes hostile titles without breaking out of the title tag", async () => {
+    const hostile = snapshot("editorial");
+    hostile.portfolio.title = "</title><script>alert(1)</script>";
+    const blob = await createPortableShowcase(hostile, resolver);
+    const html = await blob.text();
+    expect(html).toContain("<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;</title>");
+    expect(html).not.toContain("<script>alert(1)</script>");
+  });
 });
