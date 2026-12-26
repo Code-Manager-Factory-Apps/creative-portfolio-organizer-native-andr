@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+pub mod ingest;
+pub mod plugins;
+
 const CONTRACT_VERSION: u8 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -119,7 +122,8 @@ fn roundtrip_fixture(input: FixtureRoundTrip) -> Result<FixtureRoundTrip, String
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![roundtrip_fixture])
+        .manage(plugins::device_files::DeviceFilesState::default())
+        .invoke_handler(tauri::generate_handler![roundtrip_fixture, plugins::device_files::ingest_grants, plugins::device_files::cancel_ingest])
         .run(tauri::generate_context!())
         .expect("error while running Portfolio Studio");
 }
