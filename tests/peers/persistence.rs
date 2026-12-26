@@ -1,4 +1,4 @@
-use creative_portfolio_organizer_lib::plugins::peers::{JsonPeerRepository, Pairing, PeerRepository};
+use creative_portfolio_organizer_lib::plugins::peers::{JsonPeerRepository, Pairing};
 
 const PIN: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 

@@ -16,7 +16,7 @@ impl Default for DeviceFilesState { fn default() -> Self { Self { grants: GrantR
 
 #[derive(Serialize)]
 pub struct BatchResult { pub results: Vec<crate::ingest::ItemResult> }
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct ItemCompleted<'a> { batch_id: &'a str, result: &'a crate::ingest::ItemResult }
 
 #[tauri::command]
@@ -66,7 +66,7 @@ impl GrantRegistry {
         if !canonical_root.is_dir() { return Err("selected item is not a folder".into()); }
         let mut files = Vec::new();
         collect_files(&canonical_root, &canonical_root, 0, &mut files)?;
-        let mut ids = Vec::with_capacity(files.len());
+        let mut ids: Vec<String> = Vec::with_capacity(files.len());
         for (index, path) in files.into_iter().enumerate() {
             let id = format!("{}-{:04}", &batch_id[..batch_id.len().min(80)], index);
             if let Err(error) = self.register_path(id.clone(), path) {

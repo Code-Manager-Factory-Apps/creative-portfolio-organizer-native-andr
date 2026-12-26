@@ -5,7 +5,8 @@
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fs::{self, File, OpenOptions}, io::{Read, Write}, path::Path, sync::atomic::{AtomicBool, Ordering}};
+use std::{fs::{self, OpenOptions}, io::{Read, Write}, path::Path, sync::atomic::{AtomicBool, Ordering}};
+use tauri::Emitter;
 
 pub const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_TEXT_BYTES: usize = 2 * 1024 * 1024;

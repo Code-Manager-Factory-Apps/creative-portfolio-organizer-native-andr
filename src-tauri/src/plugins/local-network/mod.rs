@@ -14,9 +14,9 @@ impl PakeExchange {
     pub fn begin(code: &str, portfolio_id: &str, device_id: &str, owner_side: bool) -> (Self, Vec<u8>) {
         let identity = format!("portfolio:{portfolio_id}:device:{device_id}");
         let (state, message) = if owner_side {
-            Spake2::<Ed25519Group>::start_a(Password::new(code.as_bytes()), Identity::new(b"owner"), Identity::new(identity.as_bytes()))
+            Spake2::<Ed25519Group>::start_a(&Password::new(code.as_bytes()), &Identity::new(b"owner"), &Identity::new(identity.as_bytes()))
         } else {
-            Spake2::<Ed25519Group>::start_b(Password::new(code.as_bytes()), Identity::new(b"owner"), Identity::new(identity.as_bytes()))
+            Spake2::<Ed25519Group>::start_b(&Password::new(code.as_bytes()), &Identity::new(b"owner"), &Identity::new(identity.as_bytes()))
         };
         (Self(state), message)
     }

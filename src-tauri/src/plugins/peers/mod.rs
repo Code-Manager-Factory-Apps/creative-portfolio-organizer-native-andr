@@ -50,7 +50,7 @@ impl JsonPeerRepository {
             use std::io::Write; file.write_all(&bytes).map_err(|_| "peer trust store unavailable")?; file.sync_all().map_err(|_| "peer trust store unavailable")?;
         }
         #[cfg(not(unix))] fs::write(&temp, &bytes).map_err(|_| "peer trust store unavailable")?;
-        fs::rename(&temp, &self.path).map_err(|_| "peer trust store unavailable")
+        fs::rename(&temp, &self.path).map_err(|_| "peer trust store unavailable".into())
     }
 }
 impl PeerRepository for JsonPeerRepository {
@@ -91,7 +91,8 @@ impl<R: PeerRepository> Pairing<R> {
             let mut bytes = [0u8; CODE_LEN];
             getrandom::getrandom(&mut bytes).map_err(|_| "secure random unavailable")?;
             let code: String = bytes.iter().map(|b| alphabet[*b as usize % alphabet.len()] as char).collect();
-            if !self.invites.contains_key(&code) && !self.retired.contains(&Sha256::digest(code.as_bytes()).into()) {
+            let digest: [u8; 32] = Sha256::digest(code.as_bytes()).into();
+            if !self.invites.contains_key(&code) && !self.retired.contains(&digest) {
                 self.invites.insert(code.clone(), Invite { portfolio_id: portfolio_id.into(), expires_at: now.saturating_add(CODE_TTL_SECS) });
                 return Ok(code);
             }
