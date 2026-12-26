@@ -1,0 +1,55 @@
+{
+  "productName": "Portfolio Studio",
+  "identifier": "studio.portfolio.creative",
+  "version": "0.1.0",
+  "targets": {
+    "android": {
+      "recipe": "packaging/build-android.sh",
+      "outputs": [
+        "src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk",
+        "src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab"
+      ],
+      "signingEnv": [
+        "ANDROID_KEYSTORE_PATH",
+        "ANDROID_KEYSTORE_PASSWORD",
+        "ANDROID_KEY_ALIAS",
+        "ANDROID_KEY_PASSWORD"
+      ]
+    },
+    "ios": {
+      "recipe": "packaging/build-ios.sh",
+      "outputs": [
+        "src-tauri/gen/apple/build/arm64/Portfolio Studio.ipa"
+      ],
+      "signingEnv": [
+        "APPLE_TEAM_ID",
+        "APPLE_SIGNING_IDENTITY",
+        "APPLE_PROVISIONING_PROFILE"
+      ]
+    },
+    "macos": {
+      "recipe": "packaging/build-macos.sh",
+      "outputs": [
+        "src-tauri/target/universal-apple-darwin/release/bundle/dmg/Portfolio Studio_0.1.0_universal.dmg",
+        "src-tauri/target/universal-apple-darwin/release/bundle/macos/Portfolio Studio.app"
+      ],
+      "signingEnv": [
+        "APPLE_SIGNING_IDENTITY",
+        "APPLE_ID",
+        "APPLE_PASSWORD",
+        "APPLE_TEAM_ID"
+      ]
+    },
+    "windows": {
+      "recipe": "packaging/build-windows.ps1",
+      "outputs": [
+        "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Portfolio Studio_0.1.0_x64-setup.exe",
+        "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/Portfolio Studio_0.1.0_x64_en-US.msi"
+      ],
+      "signingEnv": [
+        "TAURI_SIGNING_PRIVATE_KEY",
+        "WINDOWS_CERTIFICATE_THUMBPRINT"
+      ]
+    }
+  }
+}
