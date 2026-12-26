@@ -7,6 +7,7 @@ use store::{PortfolioKind, PortableBundle, Scope, Store, StoredRecord};
 
 pub mod ingest;
 pub mod plugins;
+pub mod export;
 
 const CONTRACT_VERSION: u8 = 1;
 
@@ -181,7 +182,7 @@ pub fn run() {
             app.manage(StorageState(Mutex::new(store)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![roundtrip_fixture, storage_list, storage_get, storage_upsert, storage_remove, storage_export_bundle, storage_import_bundle, storage_put_asset, storage_read_asset])
+        .invoke_handler(tauri::generate_handler![roundtrip_fixture, storage_list, storage_get, storage_upsert, storage_remove, storage_export_bundle, storage_import_bundle, storage_put_asset, storage_read_asset, export::showcase_save, export::showcase_share, export::showcase_cancel])
         .run(tauri::generate_context!())
         .expect("error while running Portfolio Studio");
 }
