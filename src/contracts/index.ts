@@ -101,14 +101,19 @@ export interface StoredRecord<T = Record<string, unknown>> {
   data: T;
 }
 export interface PortableBundle<T = Record<string, unknown>> {
-  schemaVersion: number;
+  schemaVersion: 1;
   appId: string;
+  portfolioId: string;
+  portfolioKind: PortfolioKind;
   exportedAt: string;
   records: StoredRecord<T>[];
 }
+export type PortfolioKind = "demo" | "solo" | "shared";
 /** Storage remains behind a replaceable local adapter boundary. */
 export interface StorageAdapter<T = Record<string, unknown>> {
   readonly tier: 1 | 2;
+  readonly portfolioId: string;
+  readonly portfolioKind: PortfolioKind;
   list(): Promise<StoredRecord<T>[]>;
   get(id: string): Promise<StoredRecord<T> | null>;
   upsert(id: string, data: T): Promise<StoredRecord<T>>;
