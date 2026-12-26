@@ -1,0 +1,27 @@
+{
+  "productName": "Portfolio Studio",
+  "shortName": "Portfolio",
+  "identifier": "studio.portfolio.creative",
+  "androidPackage": "studio.portfolio.creative",
+  "appleBundleId": "studio.portfolio.creative",
+  "version": "0.1.0",
+  "tagline": "Curate, caption, and share your creative work offline.",
+  "palette": {
+    "warmPaper": "#F4F0E8",
+    "warmPaperDark": "#E7E0D3",
+    "charcoal": "#1E1D1B",
+    "charcoalMuted": "#4A4742",
+    "terracotta": "#B85A3A",
+    "terracottaSoft": "#D48466",
+    "sandBorder": "#D8D0C2"
+  },
+  "assets": {
+    "masterIcon": "branding/icon-source.svg",
+    "adaptiveForeground": "branding/icon-adaptive-foreground.svg",
+    "adaptiveBackground": "branding/icon-adaptive-background.svg",
+    "monochromeIcon": "branding/icon-monochrome.svg",
+    "launchScreen": "branding/launch-screen.svg",
+    "dmgBackground": "branding/installer-dmg-background.svg",
+    "windowsBanner": "branding/installer-banner.svg"
+  }
+}

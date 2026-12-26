@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 493 58" width="493" height="58">
+  <rect width="493" height="58" fill="#F4F0E8"/>
+  <rect x="0" y="56" width="493" height="2" fill="#D8D0C2"/>
+  <text x="20" y="34" font-family="Georgia, serif" font-size="18" fill="#1E1D1B">Portfolio Studio</text>
+  <rect x="438" y="10" width="38" height="38" rx="8" fill="#1E1D1B"/>
+  <circle cx="452" cy="24" r="5" fill="#B85A3A"/>
+  <path d="M444 40 L455 29 L463 36 L469 31 L472 40 Z" fill="#F4F0E8"/>
+</svg>

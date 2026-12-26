@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "category": "Productivity",
+    "shortDescription": "Offline-first creative portfolio organizer",
+    "longDescription": "Organize, caption, lay out, and share creative portfolios offline across desktop and mobile without cloud accounts.",
+    "copyright": "Copyright (c) 2026 Portfolio Studio",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "entitlements": "gen/apple/PortfolioStudio_macOS/PortfolioStudio.entitlements",
+      "minimumSystemVersion": "11.0",
+      "dmg": {
+        "background": "../packaging/macos/dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 200
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 200
+        }
+      }
+    },
+    "windows": {
+      "nsis": {
+        "headerImage": "../packaging/windows/nsis-header.bmp",
+        "sidebarImage": "../packaging/windows/nsis-sidebar.bmp",
+        "installerIcon": "icons/icon.ico",
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "bannerPath": "../packaging/windows/wix-banner.bmp",
+        "dialogImagePath": "../packaging/windows/wix-dialog.bmp"
+      }
+    }
+  }
+}

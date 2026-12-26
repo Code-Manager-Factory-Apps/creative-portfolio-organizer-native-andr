@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
+  <!-- Android adaptive icon foreground: safe zone is central 66% (285x285 centered) -->
+  <g transform="translate(86, 82) scale(0.254)">
+    <rect x="244" y="196" width="536" height="632" rx="48" fill="#DCD4C6"/>
+    <rect x="212" y="228" width="536" height="600" rx="48" fill="#1E1D1B"/>
+    <rect x="276" y="292" width="408" height="332" rx="28" fill="#F4F0E8"/>
+    <circle cx="372" cy="392" r="44" fill="#B85A3A"/>
+    <path d="M300 596 L432 456 L532 544 L596 488 L660 596 Z" fill="#1E1D1B"/>
+    <rect x="276" y="668" width="248" height="28" rx="14" fill="#F4F0E8"/>
+    <rect x="276" y="720" width="164" height="22" rx="11" fill="#8C857B"/>
+    <rect x="576" y="668" width="108" height="74" rx="18" fill="#B85A3A"/>
+    <path d="M748 296 L812 296 L812 428 L780 398 L748 428 Z" fill="#B85A3A"/>
+  </g>
+</svg>

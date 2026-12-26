@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
+  <!-- Android 13+ themed monochrome icon silhouette -->
+  <g transform="translate(86, 82) scale(0.254)">
+    <path d="M260 228 H700 A48 48 0 0 1 748 276 V780 A48 48 0 0 1 700 828 H260 A48 48 0 0 1 212 780 V276 A48 48 0 0 1 260 228 Z
+             M304 292 A28 28 0 0 0 276 320 V596 A28 28 0 0 0 304 624 H656 A28 28 0 0 0 684 596 V320 A28 28 0 0 0 656 292 Z"
+          fill="#000000" fill-rule="evenodd"/>
+    <circle cx="372" cy="392" r="44" fill="#000000"/>
+    <path d="M300 596 L432 456 L532 544 L596 488 L660 596 Z" fill="#000000"/>
+  </g>
+</svg>
