@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+pub mod organize;
+
 const CONTRACT_VERSION: u8 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
